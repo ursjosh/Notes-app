@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Notes Board</title>
+  <style>
+    :root{
+      --bg-light:#eef2ff;
+      --bg-dark:#020617;
+      --card-light:#ffffff;
+      --card-dark:#020617;
+      --text-light:#020617;
+      --text-dark:#e5e7eb;
+      --accent:#2563eb; /* main blue */
+      --accent-soft:#60a5fa;
+    }
+
+    *{box-sizing:border-box;}
+
+    body{
+      margin:0;
+      font-family:system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background:radial-gradient(circle at top, #bfdbfe 0, #eef2ff 45%, #e5e7eb 100%);
+      color:var(--text-light);
+      transition:background .3s,color .3s;
+    }
+
+    body.theme-dark{
+      background:radial-gradient(circle at top, #0b1120 0, #020617 45%, #020617 100%);
+      color:var(--text-dark);
+    }
+
+    header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:12px 22px;
+      background:linear-gradient(90deg,#1d4ed8,#2563eb,#38bdf8);
+      color:#fff;
+      position:sticky;
+      top:0;
+      z-index:5;
+      box-shadow:0 8px 20px rgba(15,23,42,0.35);
+    }
+
+    header h1{
+      margin:0;
+      font-size:19px;
+      letter-spacing:.02em;
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+
+    header h1 span.logo-dot{
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      background:#bbf7d0;
+    }
+
+    #topControls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .chip-btn{
+      border:none;
+      background:rgba(15,23,42,0.25);
+      color:#e5e7eb;
+      padding:5px 11px;
+      border-radius:999px;
+      font-size:12px;
+      cursor:pointer;
+      backdrop-filter:blur(8px);
+      border:1px solid rgba(148,163,184,0.6);
+      transition:.2s;
+    }
+
+    .chip-btn:hover{
+      background:rgba(15,23,42,0.45);
+    }
+
+    .chip-btn.active{
+      background:#f9fafb;
+      color:#1d4ed8;
+      border-color:transparent;
+      font-weight:600;
+    }
+
+    #appShell{
+      display:grid;
+      grid-template-columns:220px minmax(0,1fr);
+      gap:18px;
+      padding:18px;
+      max-width:1100px;
+      margin:0 auto;
+    }
+
+    /* Sidebar */
+    #sidePanel{
+      background:rgba(255,255,255,0.88);
+      border-radius:14px;
+      padding:12px;
+      box-shadow:0 14px 35px rgba(15,23,42,0.08);
+      backdrop-filter:blur(16px);
+    }
+    body.theme-dark #sidePanel{
+      background:rgba(15,23,42,0.9);
+      box-shadow:0 18px 40px rgba(0,0,0,0.55);
+    }
+
+    #sidePanel h3{
+      margin-top:10px;
+      font-size:14px;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      color:#6b7280;
+    }
+    body.theme-dark #sidePanel h3{color:#9ca3af;}
+
+    #newNoteBtn{
+      width:100%;
+      margin-bottom:10px;
+      background:linear-gradient(135deg,#2563eb,#22c55e);
+      color:#fff;
+      border:none;
+      padding:8px 0;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:13px;
+      font-weight:600;
+      box-shadow:0 10px 25px rgba(37,99,235,0.45);
+      transition:.16s;
+    }
+    #newNoteBtn:hover{
+      transform:translateY(-1px);
+      box-shadow:0 14px 30px rgba(37,99,235,0.7);
+    }
+
+    .category-pill{
+      width:100%;
+      border:none;
+      padding:6px 10px;
+      margin-bottom:6px;
+      border-radius:999px;
+      cursor:pointer;
+      text-align:left;
+      font-size:13px;
+      background:transparent;
+      color:inherit;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      transition:.16s;
+    }
+    .category-pill span.dot{
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      background:#cbd5f5;
+    }
+    .category-pill[data-category="Work"] span.dot{background:#22c55e;}
+    .category-pill[data-category="Personal"] span.dot{background:#f97316;}
+    .category-pill[data-category="Other"] span.dot{background:#a855f7;}
+
+    .category-pill:hover{
+      background:rgba(148,163,184,0.12);
+      transform:translateX(2px);
+    }
+    .category-pill.active{
+      background:rgba(37,99,235,0.12);
+      color:var(--accent);
+      font-weight:600;
+    }
+
+    /* Main area */
+    #mainPanel{
+      background:rgba(255,255,255,0.9);
+      border-radius:16px;
+      padding:14px 14px 18px;
+      box-shadow:0 16px 40px rgba(15,23,42,0.15);
+      backdrop-filter:blur(18px);
+      display:flex;
+      flex-direction:column;
+      min-height:420px;
+      border:1px solid rgba(148,163,184,0.25);
+    }
+    body.theme-dark #mainPanel{
+      background:rgba(15,23,42,0.95);
+      border-color:rgba(55,65,81,0.9);
+      box-shadow:0 22px 55px rgba(0,0,0,0.75);
+    }
+
+    #sectionTitle{
+      margin:0 0 10px;
+      font-size:16px;
+      font-weight:600;
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+    #sectionTitle span.badge{
+      font-size:11px;
+      padding:2px 7px;
+      border-radius:999px;
+      background:rgba(37,99,235,0.09);
+      color:#1d4ed8;
+    }
+
+    /* Toolbar – glass style */
+    #toolbar{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      margin-bottom:10px;
+      padding:8px 10px;
+      border-radius:999px;
+      background:rgba(248,250,252,0.75);
+      border:1px solid rgba(209,213,219,0.7);
+      backdrop-filter:blur(10px);
+    }
+    body.theme-dark #toolbar{
+      background:rgba(15,23,42,0.85);
+      border-color:rgba(55,65,81,0.8);
+    }
+
+    #searchBox{
+      flex:1;
+      min-width:170px;
+      padding:6px 9px;
+      border-radius:999px;
+      border:1px solid #d1d5db;
+      font-size:13px;
+      background:rgba(255,255,255,0.9);
+      color:inherit;
+    }
+    body.theme-dark #searchBox{
+      border-color:#4b5563;
+      background:rgba(15,23,42,0.9);
+    }
+
+    select{
+      padding:5px 8px;
+      border-radius:999px;
+      border:1px solid #d1d5db;
+      font-size:12px;
+      background:rgba(255,255,255,0.9);
+      color:inherit;
+    }
+    body.theme-dark select{
+      border-color:#4b5563;
+      background:rgba(15,23,42,0.9);
+    }
+
+    #summaryBar{
+      font-size:12px;
+      padding:7px 10px;
+      border-radius:9px;
+      border:1px solid #e5e7eb;
+      margin-bottom:10px;
+      color:#64748b;
+      background:#f9fafb;
+    }
+    body.theme-dark #summaryBar{
+      border-color:#475569;
+      color:#9ca3af;
+      background:#020617;
+    }
+
+    #summaryBar strong{font-weight:600;}
+
+    /* Notes grid/list */
+    #notesContainer{
+      flex:1;
+      display:grid;
+      grid-template-columns:1fr;
+      gap:12px;
+    }
+
+    body.view-grid #notesContainer{
+      grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+    }
+
+    .note-card{
+      border-radius:12px;
+      padding:9px 11px 10px;
+      border:1px solid #e5e7eb;
+      background:var(--card-light);
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+      font-size:13px;
+      box-shadow:0 6px 16px rgba(15,23,42,0.08);
+      transition:transform .17s ease, box-shadow .17s ease, background .2s;
+      position:relative;
+      overflow:hidden;
+    }
+    body.theme-dark .note-card{
+      background:#020617;
+      border-color:#334155;
+      box-shadow:0 14px 32px rgba(0,0,0,0.85);
+    }
+    .note-card::before{
+      content:"";
+      position:absolute;
+      inset:-30%;
+      opacity:0;
+      background:radial-gradient(circle at top, rgba(96,165,250,0.16), transparent 55%);
+      transition:opacity .2s;
+      pointer-events:none;
+    }
+    .note-card:hover{
+      transform:translateY(-3px);
+      box-shadow:0 12px 30px rgba(15,23,42,0.22);
+    }
+    .note-card:hover::before{opacity:1;}
+
+    .note-duplicate{
+      border-color:#f59e0b;
+      background:#fffbeb;
+    }
+    body.theme-dark .note-duplicate{
+      background:#451a03;
+      border-color:#fbbf24;
+    }
+
+    .note-heading-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:6px;
+    }
+
+    .note-title{
+      font-weight:600;
+      word-break:break-word;
+    }
+
+    .duplicate-badge{
+      display:inline-block;
+      background:#f59e0b;
+      color:#111827;
+      font-size:11px;
+      border-radius:999px;
+      padding:1px 6px;
+      margin-left:5px;
+    }
+
+    .priority-tag{
+      font-size:11px;
+      padding:2px 7px;
+      border-radius:999px;
+      color:#fff;
+      white-space:nowrap;
+      box-shadow:0 3px 7px rgba(0,0,0,0.25);
+    }
+    .priority-high{background:#dc2626;}
+    .priority-medium{background:#facc15;color:#111827;}
+    .priority-low{background:#16a34a;}
+
+    .note-body{
+      white-space:pre-wrap;
+    }
+
+    .note-meta{
+      font-size:11px;
+      color:#6b7280;
+    }
+    body.theme-dark .note-meta{
+      color:#9ca3af;
+    }
+
+    .note-actions{
+      margin-top:4px;
+      display:flex;
+      gap:7px;
+    }
+
+    .note-actions button{
+      border:none;
+      padding:4px 9px;
+      border-radius:999px;
+      font-size:11px;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+    }
+
+    .btn-edit{
+      background:#e5e7eb;
+      color:#111827;
+    }
+    .btn-delete{
+      background:#ef4444;
+      color:#fff;
+    }
+    body.theme-dark .btn-edit{
+      background:#1f2937;
+      color:#e5e7eb;
+    }
+
+    .btn-edit:hover{background:#d1d5db;}
+    .btn-delete:hover{background:#b91c1c;}
+
+    /* Color stripe on left */
+    .color-blue{border-left:4px solid #2563eb;}
+    .color-yellow{border-left:4px solid #eab308;}
+    .color-pink{border-left:4px solid #ec4899;}
+    .color-green{border-left:4px solid #22c55e;}
+
+    /* Modal */
+    #backdrop{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:rgba(15,23,42,0.55);
+      z-index:10;
+      backdrop-filter:blur(4px);
+    }
+
+    #noteDialog{
+      width:350px;
+      max-width:90%;
+      border-radius:16px;
+      padding:14px 16px;
+      background:var(--card-light);
+      box-shadow:0 20px 45px rgba(15,23,42,0.4);
+      border:1px solid rgba(226,232,240,0.9);
+    }
+    body.theme-dark #noteDialog{
+      background:#020617;
+      border-color:#475569;
+    }
+
+    #noteDialog h2{
+      margin:0 0 10px;
+      font-size:16px;
+    }
+
+    .field-label{
+      font-size:12px;
+      margin-top:6px;
+      margin-bottom:2px;
+      display:block;
+      color:#6b7280;
+    }
+    body.theme-dark .field-label{color:#9ca3af;}
+
+    #colorRow{
+      display:flex;
+      gap:8px;
+      margin:4px 0 8px;
+    }
+
+    .color-dot{
+      width:20px;
+      height:20px;
+      border-radius:999px;
+      border:2px solid transparent;
+      cursor:pointer;
+      box-sizing:border-box;
+      box-shadow:0 4px 9px rgba(0,0,0,0.25);
+    }
+    .dot-blue{background:#2563eb;}
+    .dot-yellow{background:#eab308;}
+    .dot-pink{background:#ec4899;}
+    .dot-green{background:#22c55e;}
+    .color-dot.selected{
+      border-color:#f9fafb;
+      outline:2px solid #111827;
+    }
+    body.theme-dark .color-dot.selected{
+      border-color:#020617;
+      outline:2px solid #e5e7eb;
+    }
+
+    input,textarea,select{
+      font-family:inherit;
+    }
+
+    input:not(#searchBox),
+    textarea{
+      width:100%;
+      padding:7px 9px;
+      border-radius:9px;
+      border:1px solid #d1d5db;
+      font-size:13px;
+      background:#f9fafb;
+      color:inherit;
+    }
+    body.theme-dark input:not(#searchBox),
+    body.theme-dark textarea{
+      background:#020617;
+      border-color:#4b5563;
+    }
+
+    .dialog-actions{
+      text-align:right;
+      margin-top:10px;
+    }
+
+    .primary-btn{
+      background:linear-gradient(135deg,#2563eb,#22c55e);
+      color:#fff;
+      border:none;
+      padding:6px 11px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:12px;
+      margin-left:6px;
+      box-shadow:0 8px 20px rgba(34,197,94,0.55);
+    }
+
+    .ghost-btn{
+      background:transparent;
+      border:1px solid #d1d5db;
+      padding:6px 10px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:12px;
+    }
+    body.theme-dark .ghost-btn{
+      border-color:#4b5563;
+      color:#e5e7eb;
+    }
+
+    .empty-state{
+      font-size:13px;
+      color:#9ca3af;
+      text-align:center;
+      margin-top:40px;
+    }
+
+    @media(max-width:800px){
+      #appShell{
+        grid-template-columns:1fr;
+      }
+      #sidePanel{
+        order:2;
+      }
+      #mainPanel{
+        order:1;
+      }
+    }
+  </style>
+</head>
+<body class="view-list theme-light">
+
+<header>
+  <h1><span class="logo-dot"></span> My Notes Board</h1>
+  <div id="topControls">
+    <button class="chip-btn" id="themeToggle">Dark</button>
+    <button class="chip-btn active" id="listToggle">List</button>
+    <button class="chip-btn" id="gridToggle">Grid</button>
+  </div>
+</header>
+
+<div id="appShell">
+  <!-- Sidebar -->
+  <aside id="sidePanel">
+    <button id="newNoteBtn">+ New Note</button>
+    <h3>Categories</h3>
+    <button class="category-pill active" data-category="All"><span class="dot"></span>All</button>
+    <button class="category-pill" data-category="Work"><span class="dot"></span>Work</button>
+    <button class="category-pill" data-category="Personal"><span class="dot"></span>Personal</button>
+    <button class="category-pill" data-category="Other"><span class="dot"></span>Other</button>
+  </aside>
+
+  <!-- Main -->
+  <main id="mainPanel">
+    <h2 id="sectionTitle">All Notes <span class="badge">Local Board</span></h2>
+
+    <div id="toolbar">
+      <input id="searchBox" type="text" placeholder="Search notes..." />
+      <select id="sortSelect">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="priority">Priority: High → Low</option>
+      </select>
+    </div>
+
+    <div id="summaryBar"></div>
+
+    <div id="notesContainer"></div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div id="backdrop">
+  <div id="noteDialog">
+    <h2 id="dialogTitle">Create Note</h2>
+    <input type="hidden" id="noteId" />
+
+    <label class="field-label">Title</label>
+    <input id="titleInput" type="text" placeholder="Note title" />
+
+    <label class="field-label">Description</label>
+    <textarea id="descInput" rows="4" placeholder="Write something..."></textarea>
+
+    <label class="field-label">Category</label>
+    <select id="categoryInput">
+      <option value="Work">Work</option>
+      <option value="Personal">Personal</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <label class="field-label">Priority</label>
+    <select id="priorityInput">
+      <option value="Medium">Medium</option>
+      <option value="High">High</option>
+      <option value="Low">Low</option>
+    </select>
+
+    <label class="field-label">Color</label>
+    <div id="colorRow">
+      <div class="color-dot dot-blue selected" data-color="blue"></div>
+      <div class="color-dot dot-yellow" data-color="yellow"></div>
+      <div class="color-dot dot-pink" data-color="pink"></div>
+      <div class="color-dot dot-green" data-color="green"></div>
+    </div>
+
+    <div class="dialog-actions">
+      <button class="ghost-btn" id="cancelBtn">Cancel</button>
+      <button class="primary-btn" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --------- State & helpers ----------
+  const STORAGE_KEY = "notesBoardDataV3"; // new key
+  let state = {
+    notes: [],
+    currentCategory: "All",
+    search: "",
+    sortMode: "newest",
+    theme: "light",
+    view: "list"
+  };
+
+  function loadState(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      try{
+        state.notes = JSON.parse(raw);
+      } catch(e){
+        state.notes = [];
+      }
+    }
+    const savedTheme = localStorage.getItem("nb-theme");
+    const savedView = localStorage.getItem("nb-view");
+    if(savedTheme === "dark") applyTheme("dark");
+    if(savedView === "grid") applyView("grid");
+  }
+
+  function persistNotes(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.notes));
+  }
+
+  function baseTitle(title){
+    return title.replace(/\s\\(\\d+\\)$/, "").trim().toLowerCase();
+  }
+
+  function baseTitleDisplay(title){
+    return title.replace(/\\s\\(\\d+\\)$/, "").trim();
+  }
+
+  function priorityRank(p){
+    const map = { High:3, Medium:2, Low:1 };
+    return map[p] || 2;
+  }
+
+  // --------- Theme & view ----------
+  const themeToggleBtn = document.getElementById("themeToggle");
+  const listToggleBtn = document.getElementById("listToggle");
+  const gridToggleBtn = document.getElementById("gridToggle");
+
+  function applyTheme(mode){
+    state.theme = mode;
+    document.body.classList.toggle("theme-dark", mode === "dark");
+    themeToggleBtn.textContent = mode === "dark" ? "Light" : "Dark";
+    localStorage.setItem("nb-theme", mode);
+  }
+
+  function toggleTheme(){
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+  }
+
+  function applyView(view){
+    state.view = view;
+    document.body.classList.toggle("view-grid", view === "grid");
+    document.body.classList.toggle("view-list", view === "list");
+    listToggleBtn.classList.toggle("active", view === "list");
+    gridToggleBtn.classList.toggle("active", view === "grid");
+    localStorage.setItem("nb-view", view);
+  }
+
+  // --------- Modal logic ----------
+  const backdrop = document.getElementById("backdrop");
+  const dialogTitle = document.getElementById("dialogTitle");
+  const noteIdInput = document.getElementById("noteId");
+  const titleInput = document.getElementById("titleInput");
+  const descInput = document.getElementById("descInput");
+  const categoryInput = document.getElementById("categoryInput");
+  const priorityInput = document.getElementById("priorityInput");
+  const colorDots = Array.from(document.querySelectorAll(".color-dot"));
+
+  function openDialog(mode, note){
+    backdrop.style.display = "flex";
+    dialogTitle.textContent = mode === "edit" ? "Edit Note" : "Create Note";
+
+    if(mode === "edit" && note){
+      noteIdInput.value = note.id;
+      titleInput.value = note.title;
+      descInput.value = note.desc;
+      categoryInput.value = note.category;
+      priorityInput.value = note.priority || "Medium";
+
+      const c = note.color || "blue";
+      colorDots.forEach(dot =>{
+        dot.classList.toggle("selected", dot.dataset.color === c);
+      });
+    }else{
+      noteIdInput.value = "";
+      titleInput.value = "";
+      descInput.value = "";
+      categoryInput.value = "Work";
+      priorityInput.value = "Medium";
+      colorDots.forEach(dot =>{
+        dot.classList.toggle("selected", dot.dataset.color === "blue");
+      });
+    }
+  }
+
+  function closeDialog(){
+    backdrop.style.display = "none";
+  }
+
+  function getSelectedColor(){
+    const dot = colorDots.find(d => d.classList.contains("selected"));
+    return dot ? dot.dataset.color : "blue";
+  }
+
+  // --------- Auto title numbering helper ----------
+  function generateAutoTitle(originalTitle){
+    const baseRaw = baseTitleDisplay(originalTitle); // keeps user casing
+    const baseKey = baseRaw.toLowerCase();
+    let maxSuffix = 0;
+    let foundAny = false;
+
+    state.notes.forEach(n =>{
+      if(baseTitle(n.title) === baseKey){
+        foundAny = true;
+        const match = n.title.match(/\\s\\((\\d+)\\)$/);
+        if(match){
+          const num = parseInt(match[1], 10);
+          if(num > maxSuffix) maxSuffix = num;
+        }
+      }
+    });
+
+    if(!foundAny){
+      return baseRaw;              // first one: just "Shopping"
+    }else{
+      return baseRaw + " (" + (maxSuffix + 1) + ")"; // Shopping (1)...(2)...
+    }
+  }
+
+  // --------- CRUD ----------
+  function saveNote(){
+    let title = titleInput.value.trim();
+    const desc = descInput.value.trim();
+    if(!title || !desc){
+      alert("Please fill in title and description.");
+      return;
+    }
+    const cat = categoryInput.value;
+    const pri = priorityInput.value;
+    const col = getSelectedColor();
+    const existingId = noteIdInput.value;
+
+    if(existingId){
+      // editing – don't auto-rename; user controls full title
+      const idNum = Number(existingId);
+      const idx = state.notes.findIndex(n => n.id === idNum);
+      if(idx >= 0){
+        state.notes[idx] = {
+          ...state.notes[idx],
+          title,
+          desc,
+          category: cat,
+          priority: pri,
+          color: col,
+          date: new Date().toISOString()
+        };
+      }
+    }else{
+      // adding – apply auto-numbering if same base title exists
+      title = generateAutoTitle(title);
+      state.notes.push({
+        id: Date.now(),
+        title,
+        desc,
+        category: cat,
+        priority: pri,
+        color: col,
+        date: new Date().toISOString()
+      });
+    }
+
+    persistNotes();
+    closeDialog();
+    render();
+  }
+
+  function deleteNoteById(id){
+    if(!confirm("Delete this note?")) return;
+    state.notes = state.notes.filter(n => n.id !== id);
+    persistNotes();
+    render();
+  }
+
+  // --------- Rendering ----------
+  const notesContainer = document.getElementById("notesContainer");
+  const sectionTitle = document.getElementById("sectionTitle");
+  const summaryBar = document.getElementById("summaryBar");
+  const searchBox = document.getElementById("searchBox");
+  const sortSelect = document.getElementById("sortSelect");
+
+  function render(){
+    const { currentCategory, search, sortMode } = state;
+    sectionTitle.childNodes[0].nodeValue = currentCategory + " Notes ";
+
+    let filtered = state.notes.slice();
+
+    if(currentCategory !== "All"){
+      filtered = filtered.filter(n => n.category === currentCategory);
+    }
+
+    if(search){
+      const q = search.toLowerCase();
+      filtered = filtered.filter(n =>
+        (n.title && n.title.toLowerCase().includes(q)) ||
+        (n.desc && n.desc.toLowerCase().includes(q))
+      );
+    }
+
+    const counts = {};
+    filtered.forEach(n =>{
+      const b = baseTitle(n.title || "");
+      counts[b] = (counts[b] || 0) + 1;
+    });
+
+    filtered.sort((a,b)=>{
+      if(sortMode === "newest"){
+        return new Date(b.date) - new Date(a.date);
+      }
+      if(sortMode === "oldest"){
+        return new Date(a.date) - new Date(b.date);
+      }
+      if(sortMode === "priority"){
+        const pb = priorityRank(b.priority);
+        const pa = priorityRank(a.priority);
+        if(pb !== pa) return pb - pa; // High > Medium > Low
+        return new Date(b.date) - new Date(a.date);
+      }
+      return 0;
+    });
+
+    notesContainer.innerHTML = "";
+
+    if(filtered.length === 0){
+      notesContainer.innerHTML = `<div class="empty-state">No notes match the current filters.</div>`;
+      summaryBar.textContent = "No notes to show.";
+      return;
+    }
+
+    let dupCount = 0;
+
+    filtered.forEach(note =>{
+      const base = baseTitle(note.title || "");
+      const isDup = counts[base] > 1;
+      if(isDup) dupCount++;
+
+      const card = document.createElement("div");
+      card.classList.add("note-card");
+      if(isDup) card.classList.add("note-duplicate");
+      if(note.color){
+        card.classList.add("color-" + note.color);
+      }
+
+      const headingRow = document.createElement("div");
+      headingRow.className = "note-heading-row";
+
+      const titleEl = document.createElement("div");
+      titleEl.className = "note-title";
+      titleEl.textContent = note.title;
+
+      if(isDup){
+        const dupSpan = document.createElement("span");
+        dupSpan.className = "duplicate-badge";
+        dupSpan.textContent = "Duplicate title";
+        titleEl.appendChild(dupSpan);
+      }
+
+      headingRow.appendChild(titleEl);
+
+      const pri = note.priority || "Medium";
+      const priSpan = document.createElement("span");
+      priSpan.className = "priority-tag " +
+        (pri === "High" ? "priority-high" :
+         pri === "Low" ? "priority-low" : "priority-medium");
+      priSpan.textContent = pri;
+      headingRow.appendChild(priSpan);
+
+      const bodyEl = document.createElement("div");
+      bodyEl.className = "note-body";
+      bodyEl.textContent = note.desc;
+
+      const metaEl = document.createElement("div");
+      metaEl.className = "note-meta";
+      const dt = new Date(note.date);
+      metaEl.textContent =
+        `Category: ${note.category} · Color: ${note.color || "blue"} · ${dt.toLocaleString()}`;
+
+      const actions = document.createElement("div");
+      actions.className = "note-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "btn-edit";
+      editBtn.textContent = "Edit";
+      editBtn.onclick = () => openDialog("edit", note);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn-delete";
+      delBtn.textContent = "Delete";
+      delBtn.onclick = () => deleteNoteById(note.id);
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+
+      card.appendChild(headingRow);
+      card.appendChild(bodyEl);
+      card.appendChild(metaEl);
+      card.appendChild(actions);
+
+      notesContainer.appendChild(card);
+    });
+
+    summaryBar.innerHTML =
+      `Showing <strong>${filtered.length}</strong> notes in <strong>${currentCategory}</strong> category. ` +
+      (dupCount > 0
+        ? `<strong>${dupCount}</strong> note(s) have duplicate titles (auto-numbered like (1),(2)...).`
+        : `No duplicate titles in this view.`);
+  }
+
+  // --------- Event wiring ----------
+  function initEvents(){
+    document.getElementById("newNoteBtn").addEventListener("click", () => openDialog("create"));
+    document.getElementById("cancelBtn").addEventListener("click", closeDialog);
+    document.getElementById("saveBtn").addEventListener("click", saveNote);
+    backdrop.addEventListener("click", e =>{
+      if(e.target === backdrop) closeDialog();
+    });
+
+    document.querySelectorAll(".category-pill").forEach(btn =>{
+      btn.addEventListener("click", () =>{
+        document.querySelectorAll(".category-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.currentCategory = btn.dataset.category;
+        render();
+      });
+    });
+
+    searchBox.addEventListener("input", e =>{
+      state.search = e.target.value;
+      render();
+    });
+    sortSelect.addEventListener("change", e =>{
+      state.sortMode = e.target.value;
+      render();
+    });
+
+    colorDots.forEach(dot =>{
+      dot.addEventListener("click", () =>{
+        colorDots.forEach(d => d.classList.remove("selected"));
+        dot.classList.add("selected");
+      });
+    });
+
+    themeToggleBtn.addEventListener("click", toggleTheme);
+    listToggleBtn.addEventListener("click", () => applyView("list"));
+    gridToggleBtn.addEventListener("click", () => applyView("grid"));
+  }
+
+  // --------- Init ----------
+  loadState();
+  initEvents();
+  render();
+</script>
+
+</body>
+</html>
